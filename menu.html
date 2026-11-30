@@ -24,6 +24,10 @@
     .meal-item-kcal { font-weight: 600; font-size: 14px; color: var(--ink); white-space: nowrap; }
     .day-total { text-align: center; padding: 8px; font-weight: 700; color: var(--cream); }
     .empty { text-align: center; padding: 40px; color: var(--muted); }
+    .meal-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .btn-small { padding: 6px 10px; border: none; border-radius: 10px; background: var(--pale); color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-del { background: none; border: none; color: #c00; font-size: 16px; cursor: pointer; padding: 0 4px; }
+    .btn-add-meal { background: var(--olive); color: var(--cream); }
   </style>
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -83,6 +87,10 @@
       renderMenu();
     }
 
+    function saveMenu() {
+      localStorage.setItem('weekMenu', JSON.stringify(menuData));
+    }
+
     function renderMenu() {
       const content = document.getElementById('menuContent');
       const dayName = days[currentDay];
@@ -93,32 +101,93 @@
 
       meals.forEach(meal => {
         const items = dayMenu[meal] || [];
-        if (items.length === 0) return;
-
         const mealTotal = items.reduce((s, i) => s + (i.calories || 0), 0);
         dayTotal += mealTotal;
 
         html += `<div class="meal-section">
           <div class="meal-title">${mealIcons[meal] || ''} ${meal} · ${mealTotal} ккал</div>
-          ${items.map(item => `
+          ${items.map((item, idx) => `
             <div class="meal-item">
               <div>
                 <div class="meal-item-name">${item.name}</div>
-                <div class="meal-item-info">${item.grams} г · ${item.portions} порц.</div>
+                <div class="meal-item-info">${item.grams} г · ${item.portions || 1} порц.</div>
               </div>
-              <div class="meal-item-kcal">${item.calories} ккал</div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <div class="meal-item-kcal">${item.calories} ккал</div>
+                <button class="btn-del" onclick="deleteItem('${dayName}','${meal}',${idx})">×</button>
+              </div>
             </div>
           `).join('')}
+          <div class="meal-actions">
+            <button class="btn-small" onclick="addProduct('${dayName}','${meal}')">+ продукт</button>
+            ${items.length ? `<button class="btn-small btn-add-meal" onclick="addMealToToday('${dayName}','${meal}')">В день</button>` : ''}
+          </div>
         </div>`;
       });
 
-      if (!html) {
-        html = '<div class="empty">Нет данных для этого дня</div>';
+      if (dayTotal === 0) {
+        html = '<div class="empty">Нет данных для этого дня</div>' + html;
       } else {
         html = `<div class="day-total">Итого: ${dayTotal} ккал</div>` + html;
       }
 
       content.innerHTML = html;
+    }
+
+    function deleteItem(day, meal, idx) {
+      if (!menuData[day] || !menuData[day][meal]) return;
+      menuData[day][meal].splice(idx, 1);
+      saveMenu();
+      renderMenu();
+    }
+
+    function addProduct(day, meal) {
+      const products = JSON.parse(localStorage.getItem('products') || '[]');
+      if (!products.length) { alert('Сначала добавь продукты'); return; }
+      const name = prompt('Название продукта:\n' + products.slice(0, 8).map(p => p.name).join(', '));
+      if (!name) return;
+      const p = products.find(x => x.name.toLowerCase().includes(name.toLowerCase()));
+      if (!p) { alert('Не найден'); return; }
+      const grams = +prompt('Граммы:', p.portionGrams || 100);
+      if (!grams) return;
+      const portions = +(prompt('Порций:', '1') || 1);
+      if (!menuData[day]) menuData[day] = {};
+      if (!menuData[day][meal]) menuData[day][meal] = [];
+      menuData[day][meal].push({
+        name: p.name,
+        grams,
+        portions,
+        calories: Math.round((p.calories || 0) * grams / 100),
+        protein: +((p.protein || 0) * grams / 100).toFixed(1),
+        fat: +((p.fat || 0) * grams / 100).toFixed(1),
+        carbs: +((p.carbs || 0) * grams / 100).toFixed(1),
+        id: p.id
+      });
+      saveMenu();
+      renderMenu();
+    }
+
+    function addMealToToday(day, meal) {
+      const items = (menuData[day] && menuData[day][meal]) || [];
+      if (!items.length) return;
+      const today = new Date().toISOString().slice(0, 10);
+      const key = 'diary-' + today;
+      let diary = JSON.parse(localStorage.getItem(key) || '{}');
+      if (!diary[meal]) diary[meal] = [];
+      items.forEach(item => {
+        diary[meal].push({
+          type: 'product',
+          id: item.id,
+          name: item.name,
+          grams: item.grams,
+          calories: item.calories,
+          protein: item.protein || 0,
+          fat: item.fat || 0,
+          carbs: item.carbs || 0
+        });
+      });
+      localStorage.setItem(key, JSON.stringify(diary));
+      alert(meal + ' добавлен в сегодняшний день');
     }
 
     loadMenu();
