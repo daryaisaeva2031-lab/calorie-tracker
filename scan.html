@@ -35,8 +35,8 @@
         const cameras = await Html5Qrcode.getCameras();
         if (!cameras || !cameras.length) { status.textContent = 'Камера не найдена'; return; }
         await html5QrCode.start(
-          cameras[cameras.length - 1].id,
-          { fps: 10, qrbox: { width: 220, height: 120 } },
+          { facingMode: "environment" },
+          { fps: 15, qrbox: { width: 280, height: 160 }, videoConstraints: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: "continuous" } },
           (decodedText) => {
             lastCode = decodedText;
             status.textContent = 'Код: ' + decodedText;
@@ -45,7 +45,7 @@
           }
         );
         btn.style.display = 'none';
-        status.textContent = 'Наведи на штрих-код';
+        status.textContent = 'Держи телефон в 10-15 см от кода';
       } catch (err) {
         status.textContent = 'Ошибка: ' + (err.message || err);
       }
