@@ -294,6 +294,15 @@
         products.push(product);
       }
       localStorage.setItem('products', JSON.stringify(products));
+      // Also push directly to server to avoid sync race
+      const token = localStorage.getItem('gsession') || localStorage.getItem('gtoken');
+      if (token) {
+        fetch('https://calorie-tracker.goldengloves59.workers.dev/api/products', {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify(products)
+        }).catch(() => {});
+      }
       alert('Сохранено. Смайлик: ' + (product.emoji || 'нет'));
       location.href = 'products-list.html';
     }
