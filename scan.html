@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Сканер — Калории</title>
-  <link rel="stylesheet" href="style.css?v=20261130-scan2">
+  <link rel="stylesheet" href="style.css?v=20261130-scan3">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <script src="sync-shim.js?v=20261130-scan2"></script>
+  <script src="sync-shim.js?v=20261130-scan3"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body>
@@ -17,48 +17,56 @@
       <div style="width:42px"></div>
     </header>
     <div style="padding:16px; text-align:center;">
-      <div id="reader" style="width:100%; max-width:300px; margin:0 auto;"></div>
-      <div id="status" style="margin-top:12px; color:var(--cream);">Нажми «Сканировать»</div>
-      <button id="startBtn" onclick="startScan()" style="margin-top:12px; padding:12px 24px; border:none; border-radius:12px; background:var(--cream); color:var(--ink); font-weight:600;">Сканировать</button>
+      <div id="reader" style="width:100%; max-width:320px; margin:0 auto; min-height:200px; background:#222; border-radius:12px;"></div>
+      <div id="status" style="margin-top:12px; color:var(--cream); font-size:14px;">Нажми кнопку</div>
+      <button id="startBtn" onclick="startScan()" style="margin-top:12px; padding:14px 28px; border:none; border-radius:14px; background:var(--cream); color:var(--ink); font-weight:700; font-size:16px;">Сканировать</button>
       <div id="result" style="margin-top:16px;"></div>
     </div>
   </div>
   <script>
-    let scanner = null;
+    let html5QrCode = null;
     async function startScan() {
       const status = document.getElementById('status');
       const btn = document.getElementById('startBtn');
-      btn.style.display = 'none';
-      status.textContent = 'Запуск камеры...';
+      status.textContent = 'Запрашиваю камеру...';
       try {
-        scanner = new Html5Qrcode("reader");
-        await scanner.start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 250, height: 150 } },
-          (code) => {
-            status.textContent = 'Найден: ' + code;
-            scanner.stop();
-            findProduct(code);
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || !cameras.length) {
+          status.textContent = 'Камера не найдена';
+          return;
+        }
+        status.textContent = 'Камер: ' + cameras.length + '. Запуск...';
+        await html5QrCode.start(
+          cameras[cameras.length - 1].id,
+          { fps: 10, qrbox: { width: 220, height: 120 } },
+          (decodedText) => {
+            status.textContent = 'Код: ' + decodedText;
+            html5QrCode.stop();
+            findProduct(decodedText);
           }
         );
+        btn.style.display = 'none';
         status.textContent = 'Наведи на штрих-код';
-      } catch (e) {
-        status.textContent = 'Ошибка камеры: ' + e.message;
-        btn.style.display = 'inline-block';
+      } catch (err) {
+        status.textContent = 'Ошибка: ' + (err.message || err);
+        console.error(err);
       }
     }
     function findProduct(code) {
       const products = JSON.parse(localStorage.getItem('products') || '[]');
-      const found = products.find(p => p.barcode === code);
+      const found = products.find(p => String(p.barcode) === String(code));
       const result = document.getElementById('result');
       if (found) {
-        result.innerHTML = `<div style="background:var(--cream); border-radius:12px; padding:12px; color:var(--ink);">
+        result.innerHTML = `<div style="background:#F3EDE0; border-radius:12px; padding:12px; color:#3F4630;">
           <div style="font-weight:700;">${found.name}</div>
-          <div>${found.calories} ккал</div>
-          <button onclick="location.href='add-product.html?id=${found.id}'" style="margin-top:8px; padding:8px 16px; border:none; border-radius:8px; background:var(--olive); color:white;">Открыть</button>
+          <div>${found.calories} ккал / 100г</div>
+          <a href="add-product.html?id=${found.id}" style="display:inline-block; margin-top:8px; padding:8px 16px; background:#6F7B52; color:white; border-radius:8px; text-decoration:none;">Открыть</a>
         </div>`;
       } else {
-        result.innerHTML = `<div style="color:var(--cream);">Продукт не найден<br><button onclick="location.href='add-product.html?barcode=${encodeURIComponent(code)}'" style="margin-top:8px; padding:8px 16px; border:none; border-radius:8px; background:var(--cream); color:var(--ink);">Добавить</button></div>`;
+        result.innerHTML = `<div style="color:#F3EDE0;">Не найден в базе<br>
+          <a href="add-product.html?barcode=${encodeURIComponent(code)}" style="display:inline-block; margin-top:8px; padding:8px 16px; background:#F3EDE0; color:#3F4630; border-radius:8px; text-decoration:none;">Добавить продукт</a>
+        </div>`;
       }
     }
   </script>
