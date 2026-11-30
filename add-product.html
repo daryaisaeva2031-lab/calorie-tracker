@@ -72,6 +72,10 @@
           <label class="form-label">Марка</label>
           <input type="text" class="form-input" id="brand" placeholder="Компания производитель">
         </div>
+        <div class="form-group">
+          <label class="form-label">Штрих-код</label>
+          <input type="text" class="form-input" id="barcode" placeholder="EAN / UPC">
+        </div>
 
         <div class="form-group">
           <label class="form-label">Категория</label>
@@ -137,6 +141,7 @@
   <script>
     const params = new URLSearchParams(location.search);
     const editId = params.get('id') ? +params.get('id') : null;
+    const preBarcode = params.get('barcode') || '';
     let selectedPortion = null;
     let products = JSON.parse(localStorage.getItem('products') || '[]');
     let isViewMode = false;
@@ -165,6 +170,7 @@
 
     function onNameChange() {
       if (!emojiPicked) setEmoji(defaultEmoji(), false);
+      if (preBarcode) document.getElementById('barcode').value = preBarcode;
     }
 
     function toggleEmojiPicker() {
@@ -234,6 +240,7 @@
 
         document.getElementById('name').value = p.name || '';
         document.getElementById('brand').value = p.brand || '';
+        document.getElementById('barcode').value = p.barcode || '';
         document.getElementById('category').value = p.category || '';
         document.getElementById('calories').value = p.calories || 0;
         document.getElementById('protein').value = p.protein || 0;
@@ -249,6 +256,7 @@
       }
     } else {
       setEmoji(defaultEmoji(), false);
+      if (preBarcode) document.getElementById('barcode').value = preBarcode;
     }
     document.getElementById('category').addEventListener('change', onNameChange);
     renderChips();
@@ -267,6 +275,7 @@
         id: editId || (Math.max(0, ...products.map(p => p.id || 0)) + 1),
         name: document.getElementById('name').value,
         brand: document.getElementById('brand').value,
+        barcode: document.getElementById('barcode').value,
         category: document.getElementById('category').value,
         calories: +document.getElementById('calories').value || 0,
         protein: +document.getElementById('protein').value || 0,
