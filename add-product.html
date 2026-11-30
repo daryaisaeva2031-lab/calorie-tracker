@@ -287,7 +287,6 @@
       if (editId) {
         const idx = products.findIndex(x => x.id === editId);
         if (idx >= 0) {
-          if (!emojiPicked && products[idx].emoji) product.emoji = products[idx].emoji;
           products[idx] = product;
         }
         else products.push(product);
