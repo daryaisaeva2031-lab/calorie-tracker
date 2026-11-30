@@ -239,7 +239,7 @@
         document.getElementById('protein').value = p.protein || 0;
         document.getElementById('fat').value = p.fat || 0;
         document.getElementById('carbs').value = p.carbs || 0;
-        if (p.emoji) { setEmoji(p.emoji, true); }
+        if (p.emoji) { setEmoji(p.emoji, true); emojiPicked = true; }
         else { setEmoji(defaultEmoji(), false); }
         if (p.portionType) {
           selectedPortion = p.portionType;
@@ -275,14 +275,14 @@
         portionType: selectedPortion,
         portionGrams: selectedPortion ? (+document.getElementById('portionSize').value || 0) : 0,
         portionComment: selectedPortion ? (document.getElementById('portionComment').value || '').trim() : '',
-        emoji: emojiPicked ? currentEmoji : (currentEmoji || '')
+        emoji: currentEmoji || ''
       };
 
       if (!product.name) {
         alert('Введи название продукта');
         return;
       }
-      if (!emojiPicked) delete product.emoji;
+      if (!product.emoji) delete product.emoji;
 
       if (editId) {
         const idx = products.findIndex(x => x.id === editId);
