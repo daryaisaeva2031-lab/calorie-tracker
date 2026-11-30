@@ -99,13 +99,19 @@
       let html = '';
       let dayTotal = 0;
 
+      let dayP = 0, dayF = 0, dayC = 0;
       meals.forEach(meal => {
         const items = dayMenu[meal] || [];
         const mealTotal = items.reduce((s, i) => s + (i.calories || 0), 0);
+        const mealP = items.reduce((s, i) => s + (i.protein || 0), 0);
+        const mealF = items.reduce((s, i) => s + (i.fat || 0), 0);
+        const mealC = items.reduce((s, i) => s + (i.carbs || 0), 0);
         dayTotal += mealTotal;
+        dayP += mealP; dayF += mealF; dayC += mealC;
 
         html += `<div class="meal-section">
           <div class="meal-title">${mealIcons[meal] || ''} ${meal} · ${mealTotal} ккал</div>
+          <div style="font-size:11px;color:var(--ink-soft);margin-bottom:4px;">Б ${Math.round(mealP)} · Ж ${Math.round(mealF)} · У ${Math.round(mealC)}</div>
           ${items.map((item, idx) => `
             <div class="meal-item">
               <div>
@@ -128,7 +134,7 @@
       if (dayTotal === 0) {
         html = '<div class="empty">Нет данных для этого дня</div>' + html;
       } else {
-        html = `<div class="day-total">Итого: ${dayTotal} ккал</div>` + html;
+        html = `<div class="day-total">Итого: ${dayTotal} ккал<br><span style="font-size:13px;font-weight:500;">Б ${Math.round(dayP)}/90 · Ж ${Math.round(dayF)}/70 · У ${Math.round(dayC)}/200</span></div>` + html;
       }
 
       content.innerHTML = html;
