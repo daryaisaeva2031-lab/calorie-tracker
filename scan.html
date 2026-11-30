@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Сканер — Калории</title>
-  <link rel="stylesheet" href="style.css?v=20261130-scan3">
+  <link rel="stylesheet" href="style.css?v=20261130-scan4">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <script src="sync-shim.js?v=20261130-scan3"></script>
+  <script src="sync-shim.js?v=20261130-scan4"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body>
@@ -25,6 +25,7 @@
   </div>
   <script>
     let html5QrCode = null;
+    let lastCode = '';
     async function startScan() {
       const status = document.getElementById('status');
       const btn = document.getElementById('startBtn');
@@ -32,15 +33,12 @@
       try {
         if (!html5QrCode) html5QrCode = new Html5Qrcode("reader");
         const cameras = await Html5Qrcode.getCameras();
-        if (!cameras || !cameras.length) {
-          status.textContent = 'Камера не найдена';
-          return;
-        }
-        status.textContent = 'Камер: ' + cameras.length + '. Запуск...';
+        if (!cameras || !cameras.length) { status.textContent = 'Камера не найдена'; return; }
         await html5QrCode.start(
           cameras[cameras.length - 1].id,
           { fps: 10, qrbox: { width: 220, height: 120 } },
           (decodedText) => {
+            lastCode = decodedText;
             status.textContent = 'Код: ' + decodedText;
             html5QrCode.stop();
             findProduct(decodedText);
@@ -50,7 +48,6 @@
         status.textContent = 'Наведи на штрих-код';
       } catch (err) {
         status.textContent = 'Ошибка: ' + (err.message || err);
-        console.error(err);
       }
     }
     function findProduct(code) {
@@ -60,14 +57,33 @@
       if (found) {
         result.innerHTML = `<div style="background:#F3EDE0; border-radius:12px; padding:12px; color:#3F4630;">
           <div style="font-weight:700;">${found.name}</div>
-          <div>${found.calories} ккал / 100г</div>
+          <div>${found.calories} ккал</div>
           <a href="add-product.html?id=${found.id}" style="display:inline-block; margin-top:8px; padding:8px 16px; background:#6F7B52; color:white; border-radius:8px; text-decoration:none;">Открыть</a>
         </div>`;
       } else {
-        result.innerHTML = `<div style="color:#F3EDE0;">Не найден в базе<br>
-          <a href="add-product.html?barcode=${encodeURIComponent(code)}" style="display:inline-block; margin-top:8px; padding:8px 16px; background:#F3EDE0; color:#3F4630; border-radius:8px; text-decoration:none;">Добавить продукт</a>
-        </div>`;
+        result.innerHTML = `<div style="color:#F3EDE0; margin-bottom:8px;">Не найден</div>
+          <button onclick="assignToExisting()" style="padding:10px 16px; border:none; border-radius:10px; background:#F3EDE0; color:#3F4630; font-weight:600; margin:4px;">Привязать к существующему</button>
+          <a href="add-product.html?barcode=${encodeURIComponent(code)}" style="display:inline-block; padding:10px 16px; background:#6F7B52; color:white; border-radius:10px; text-decoration:none; margin:4px;">Создать новый</a>`;
       }
+    }
+    function assignToExisting() {
+      const products = JSON.parse(localStorage.getItem('products') || '[]');
+      const name = prompt('Название продукта для привязки:\\n' + products.slice(0, 10).map(p => p.name).join(', '));
+      if (!name) return;
+      const p = products.find(x => x.name.toLowerCase().includes(name.toLowerCase()));
+      if (!p) { alert('Не найден'); return; }
+      p.barcode = lastCode;
+      localStorage.setItem('products', JSON.stringify(products));
+      const token = localStorage.getItem('gsession') || localStorage.getItem('gtoken');
+      if (token) {
+        fetch('https://calorie-tracker.goldengloves59.workers.dev/api/products', {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify(products)
+        }).catch(() => {});
+      }
+      alert('Код привязан к «' + p.name + '»');
+      location.href = 'products-list.html';
     }
   </script>
 </body>
