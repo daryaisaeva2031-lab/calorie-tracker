@@ -4,9 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Сканер — Калории</title>
-  <link rel="stylesheet" href="style.css?v=20261130-scan">
+  <link rel="stylesheet" href="style.css?v=20261130-scan2">
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <script src="sync-shim.js?v=20261130-scan"></script>
+  <script src="sync-shim.js?v=20261130-scan2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body>
   <div class="app">
@@ -16,48 +17,35 @@
       <div style="width:42px"></div>
     </header>
     <div style="padding:16px; text-align:center;">
-      <video id="video" style="width:100%; max-width:300px; border-radius:12px; background:#000;" playsinline></video>
+      <div id="reader" style="width:100%; max-width:300px; margin:0 auto;"></div>
       <div id="status" style="margin-top:12px; color:var(--cream);">Нажми «Сканировать»</div>
-      <button onclick="startScan()" style="margin-top:12px; padding:12px 24px; border:none; border-radius:12px; background:var(--cream); color:var(--ink); font-weight:600;">Сканировать</button>
+      <button id="startBtn" onclick="startScan()" style="margin-top:12px; padding:12px 24px; border:none; border-radius:12px; background:var(--cream); color:var(--ink); font-weight:600;">Сканировать</button>
       <div id="result" style="margin-top:16px;"></div>
     </div>
   </div>
   <script>
-    let stream = null;
+    let scanner = null;
     async function startScan() {
       const status = document.getElementById('status');
-      if (!('BarcodeDetector' in window)) {
-        status.textContent = 'Сканер не поддерживается в этом браузере';
-        return;
-      }
+      const btn = document.getElementById('startBtn');
+      btn.style.display = 'none';
+      status.textContent = 'Запуск камеры...';
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        const video = document.getElementById('video');
-        video.srcObject = stream;
-        await video.play();
+        scanner = new Html5Qrcode("reader");
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 150 } },
+          (code) => {
+            status.textContent = 'Найден: ' + code;
+            scanner.stop();
+            findProduct(code);
+          }
+        );
         status.textContent = 'Наведи на штрих-код';
-        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
-        const scan = async () => {
-          if (!stream) return;
-          try {
-            const codes = await detector.detect(video);
-            if (codes.length) {
-              const code = codes[0].rawValue;
-              status.textContent = 'Найден: ' + code;
-              stopScan();
-              findProduct(code);
-              return;
-            }
-          } catch (e) {}
-          requestAnimationFrame(scan);
-        };
-        scan();
       } catch (e) {
-        status.textContent = 'Нет доступа к камере';
+        status.textContent = 'Ошибка камеры: ' + e.message;
+        btn.style.display = 'inline-block';
       }
-    }
-    function stopScan() {
-      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     }
     function findProduct(code) {
       const products = JSON.parse(localStorage.getItem('products') || '[]');
@@ -70,7 +58,7 @@
           <button onclick="location.href='add-product.html?id=${found.id}'" style="margin-top:8px; padding:8px 16px; border:none; border-radius:8px; background:var(--olive); color:white;">Открыть</button>
         </div>`;
       } else {
-        result.innerHTML = `<div style="color:var(--cream);">Продукт не найден<br><button onclick="location.href='add-product.html?barcode=${code}'" style="margin-top:8px; padding:8px 16px; border:none; border-radius:8px; background:var(--cream); color:var(--ink);">Добавить</button></div>`;
+        result.innerHTML = `<div style="color:var(--cream);">Продукт не найден<br><button onclick="location.href='add-product.html?barcode=${encodeURIComponent(code)}'" style="margin-top:8px; padding:8px 16px; border:none; border-radius:8px; background:var(--cream); color:var(--ink);">Добавить</button></div>`;
       }
     }
   </script>
