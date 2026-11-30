@@ -42,10 +42,13 @@
 
 html, body { min-height: 100%; }
 
+html, body {
+  min-height: 100%;
+  background: url('bg-leaves.jpg') center center / cover no-repeat fixed;
+  background-color: #6F7B52;
+}
 body {
   font-family: 'Nunito', sans-serif;
-  background: url('bg-leaves.jpg') center/cover no-repeat fixed;
-  background-color: #6F7B52;
   color: var(--ink);
   min-height: 100vh;
   min-height: 100dvh;
