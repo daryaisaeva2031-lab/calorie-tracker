@@ -44,7 +44,8 @@ html, body { min-height: 100%; }
 
 body {
   font-family: 'Nunito', sans-serif;
-  background: radial-gradient(120% 80% at 50% -8%, #808B62 0%, #6F7B52 58%, #687348 100%);
+  background: url('bg-leaves.jpg') center/cover no-repeat fixed;
+  background-color: #6F7B52;
   color: var(--ink);
   min-height: 100vh;
   min-height: 100dvh;
