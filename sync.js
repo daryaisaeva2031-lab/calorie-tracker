@@ -74,8 +74,9 @@ function getSessionInfo() { return readJsonOrig('gsessionInfo', null); }
 function clearSession() { orig.removeItem('gsession'); orig.removeItem('gsessionInfo'); }
 
 // Signed in = a session id (30 days, renewed by the worker) or a fresh ID token.
-function tokenValid() { return !!getSession() || idTokenValid(); }
-function authToken() { return getSession() || (idTokenValid() ? getToken() : null); }
+function getManualKey() { return orig.getItem('manualApiKey'); }
+function tokenValid() { return !!getManualKey() || !!getSession() || idTokenValid(); }
+function authToken() { return getManualKey() || getSession() || (idTokenValid() ? getToken() : null); }
 
 // Exchange a Google ID token for a long-lived worker session.
 async function exchangeForSession(idToken) {
@@ -534,6 +535,8 @@ function importBackupFromFile(file) {
 }
 
 window.CalorieSync = {
+  setManualKey: (k) => { if (k) orig.setItem('manualApiKey', k); else orig.removeItem('manualApiKey'); },
+  getManualKey: () => getManualKey(),
   exportBackup,
   importBackupFromFile,
   isAppKey,
